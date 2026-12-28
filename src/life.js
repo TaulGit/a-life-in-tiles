@@ -182,6 +182,7 @@ export function recap(s){
  const top=s.stats.indexOf(Math.max(...s.stats))
  const fav=s.tiles.filter(t=>t.card>>2===top).sort((a,b)=>b.total-a.total)[0]||s.tiles[0]
  const link=s.tiles.find(t=>t.combos.length)
- const fact=link?('我还记得'+(18+3*s.tiles.indexOf(link))+'岁那年，'+pairs[link.combos[0]].story):('我记得第一次'+cards[s.tiles[0].card].name+'。'+cards[s.tiles[0].card].first)
- return {end,top,fav,fact}
+ const memoryAge=link?18+3*s.tiles.indexOf(link):18
+ const fact=link?pairs[link.combos[0]].story:cards[s.tiles[0].card].first
+ return {end,top,fav,memoryAge,fact}
 }

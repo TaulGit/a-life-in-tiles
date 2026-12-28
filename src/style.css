@@ -133,7 +133,14 @@ h2,h3,p{margin:0}
 h2{font-size:clamp(22px,6.3vw,28px);font-weight:900;line-height:1.32;margin:3px 0 9px;letter-spacing:.4px}
 h3{font-size:19px;margin:15px 0 5px}
 #paper p{margin:13px 0;line-height:1.75;font-size:15px;font-weight:500}
-#paper p.story{font-size:16px}
+#paper p.story{font-size:16px;text-wrap:balance}
+#paper .premise{font-weight:700;color:#15666b;line-height:1.55}
+#paper .premise span{white-space:nowrap}
+#paper .ending{margin:15px 0}
+#paper .ending p{display:grid;grid-template-columns:3.3em 1fr;gap:6px;margin:8px 0;line-height:1.55}
+.ending p span{text-wrap:balance}
+.ending b{color:#15666b;font-size:.93em;white-space:nowrap}
+.ending b .i{width:1.12em;margin-right:2px}
 #paper small{display:block;color:#536579;white-space:normal;font-size:13px;line-height:1.5}
 #paper .stats>span{font-size:12px}
 #paper .stats>span>span{display:inline}
@@ -342,4 +349,24 @@ h3{font-size:19px;margin:15px 0 5px}
 .friend .face{background-image:url(assets/friends.webp);border-radius:6px;border:none}
 #paper .friend .face{width:50px}
 #paper .stamp.friend{margin-top:-3px;margin-left:4px}
+@media(min-width:510px) and (max-height:540px){
+ #paper.wishsheet{max-width:654px;padding:14px 16px 8px}
+ .wishsheet .chapter{margin-top:0;padding-bottom:8px;gap:10px}
+ #paper.wishsheet .face{width:49px}
+ .wishsheet h2{font-size:21px;margin-top:0}
+ #paper.wishsheet .premise,.wishsheet .note{margin:9px 0;text-align:center;padding:0}
+ .wishsheet .choices{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+ .wishsheet .choice{flex-direction:column;gap:5px;padding:9px 3px;text-align:center}
+ .wishsheet .choice .badge{width:37px;height:37px}
+ .wishsheet .choice .next{display:none}
+ .wishsheet .link{min-height:32px}
+}
+@media(min-width:510px) and (max-height:359px){
+ #paper.wishsheet{padding:9px 13px 5px}
+ #paper.wishsheet .face{width:42px}
+ .wishsheet .chapter{padding-bottom:5px}
+ .wishsheet .choice{padding:5px 2px;gap:2px}
+ .wishsheet .choice .badge{height:29px;width:29px}
+ .wishsheet .foot{padding:0}
+}
 button.plot:enabled:active{scale:none;filter:brightness(1.15)}

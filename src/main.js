@@ -1,4 +1,4 @@
-import { cards,suits,chapters,partners,pairs,ages,wishes,buffs,finals,endingHints,correspondence,mailRoutes,routeFor,lastLetter } from './book.js'
+import { cards,suits,chapters,partners,pairs,ages,wishes,wishTarget,buffs,finals,endingHints,correspondence,mailRoutes,routeFor,lastLetter } from './book.js'
 import { blank,branch,age,season,phase,wishSet,hand,preview,progress,score,rating,move,run,imprint,loadRun,rewind,explain,deltaText,recap,dateKey,ending } from './life.js'
 import { Sea,Flat } from './sea.js'
 import { vault } from './save.js'
@@ -6,6 +6,7 @@ import { volume,unlock,fx } from './sound.js'
 import { $,icon,sym,btn,round,mem,face,heading,stats,suitStyle,escaped,pop,burst } from './ui.js'
 
 const game=$('game'),plots=$('plots'),veil=$('veil'),paper=$('paper')
+const premise='每三年选一张牌，<span>把 24 段经历拼成一座岛。</span>'
 let data,scene,s,chosen=-1,focus=-1,review=null,states=[],closeAction=null,modal='',ticket=null,locked=false
 let area,frame=0,prev=0,watch=0,drag=null,menuScroll=0,readPage=0,lastHint='',displayed=false
 let playClock=0
@@ -65,9 +66,9 @@ function intro(daily){
  const existing=data[daily?'daily':'normal']
  if(existing&&(!daily||existing.seed===dateKey()))return enter(loadRun(existing))
  if(!daily)return freshLife(false)
- dialog('daily',heading('全岛同题 · 每天换新','每日同岛')+
-  '<p>今天每个人都会拿到相同的牌序。心愿会随你的选择改变，试试哪种拼法能攒下更多回忆。</p><div class="note">每点属性 10 分 · 每个心愿 100 分<br>每种新组合 40 分 · 只记当日最高</div>'+
-  btn('goDaily','挑战今天的岛','gold wide','calendar')+
+ dialog('daily',heading('每日零点换牌','每日同岛')+
+  '<p>今天大家拿到的牌一样，比比谁拼出的分数高。</p><div class="note">属性每点 10 分，心愿每个 100 分<br>新组合每种 40 分，取当天最高分</div>'+
+  btn('goDaily','开始挑战','gold wide','calendar')+
   btn('ranks','今日排行榜','link wide','trophy'),title)
 }
 function freshLife(daily){
@@ -145,10 +146,10 @@ function deck(){
  if(!active()){tray.innerHTML='';return}
  const available=hand(s)
  const remain=6-s.tiles.length%6
- let hint=lastHint||(s.tiles.length===0?'选一张牌，拼到小屋旁边':s.tiles.length===1?'看看哪两张牌能拼出新建筑':'同色相邻 +1，搭档相邻 +4')
+ let hint=lastHint||(s.tiles.length===0?'选一张牌，放在小屋旁':s.tiles.length===1?'试试带星的牌，能拼出新建筑':'同色相邻 +1，搭档相邻 +4')
  if(chosen>=0)hint=previewHint(available[chosen])
  if(focus>=0&&chosen>=0)hint=explain(preview(s,available[chosen],focus))
- tray.innerHTML=`<div class="deck"><div class="row readout"><strong>${chosen<0?'这三年，想做什么？':'点一个带数字的格子'}</strong><small>本章还剩 ${remain} 步</small></div>
+ tray.innerHTML=`<div class="deck"><div class="row readout"><strong>${chosen<0?'这三年，想做什么？':'点数字放牌'}</strong><small>本章剩 ${remain} 步</small></div>
  <div class="hint">${hint}</div>
  <div class="cards">${available.map((c,j)=>{
   const card=cards[c],suit=suits[card.suit],canCombo=scene.open.some(p=>preview(s,c,p).combos.length)
@@ -181,7 +182,7 @@ function makePlots(){
   el.className='plot '+(valid?'free ':'occupied ')+(best?'special ':'')+(p===focus?'aim ':'')+(id>=0&&current>=0&&partners[current].includes(id)?'mate':'')
   if(valid){
    el.innerHTML=tip?(best?icon('star'):'')+'+'+tip.total:'<span>+</span>'
-   el.setAttribute('aria-label',tip?'放置，'+explain(tip):'空地，先选一张经历牌')
+   el.setAttribute('aria-label',tip?'放置，'+explain(tip):'空地，先选一张牌')
   }else{
    el.innerHTML=id===16?icon('home'):mem(id)
    el.setAttribute('aria-label',id===16?'海边小屋':cards[id].name)
@@ -237,7 +238,7 @@ function aim(p,dragging=false){
 }
 function place(p){
  if(!ready())return
- if(chosen<0){pop('先选一张经历牌');return}
+ if(chosen<0){pop('先选一张牌');return}
  if(!scene.open.includes(p))return
  const xy=scene.project(p)
  const g=s.goals.at(-1),done=progress(s,g)>=wishes[g.id].need
@@ -268,20 +269,18 @@ function chooseWish(){
  const k=season(s)
  const prevGoal=s.goals.at(-1)
  const has=prevGoal&&s.earned.includes(prevGoal.id)
- const intro=k===0?'我回到海岛，身上只剩一把老屋的钥匙。接下来的十八年，我想先试试……':
-  ['','我活到了十八岁时觉得很遥远的年纪。想试的事，反而更多了。','开始有人叫我老师。可我自己，还有那么多东西想学。','风还是从那边吹来。要是现在才开始，会不会刚刚好？'][k]
- dialog('wish',`<div class="chapter">${face(k)}<div>${heading(ages[k]+' 岁 · '+headline(),k?'再许一个心愿':'十八岁的心愿')}</div></div>
- ${k?'<div class="note">'+(has?'上章心愿达成　+100 分 · '+buffs[prevGoal.id]+' +1':'上章心愿差一点 · 换个方向试试')+'</div>':''}
- <p>${intro}</p><div class="choices">${wishSet(s).map((id,j)=>{
+ dialog('wish',`<div class="chapter">${face(k)}<div>${heading(ages[k]+' 岁 · '+headline(),k?'选个新心愿':'先选一个心愿')}</div></div>
+ ${k?'<div class="note">'+(has?'上章心愿 +100 分 · '+buffs[prevGoal.id]+' +1':'上章心愿未完成')+'</div>':'<p class="premise">'+premise+'</p>'}
+ <div class="choices">${wishSet(s).map((id,j)=>{
   const w=wishes[id]
   return btn('wish:'+j,`<span class="badge">${id<4?sym(id):icon(['compass','star','home','sail','flag'][id-4])}</span>
-  <span><b>${w.name}</b><small>${w.desc} ${w.need} ${id<4?'点':id===4||id===5?'种':id===6?'条':id===7?'格':'次'}</small></span>${icon('next')}`,'choice')
- }).join('')}</div><div class="foot">完成心愿得 100 分${k<3?'，下一章起还会获得加成':''}</div>
- <div class="row">${btn('home','首页','link','home')}${btn('help','玩法说明','link','help')}</div>`)
+  <span><b>${w.name}</b><small>${wishTarget(id)}</small></span>${icon('next')}`,'choice')
+ }).join('')}</div><div class="foot">6 步内完成得 100 分${k<3?'，下章起有加成':''}</div>
+ <div class="row">${btn('home','首页','link','home')}${btn('help','玩法说明','link','help')}</div>`,null,'wishsheet')
 }
 function letter(){
  const k=season(s),m=correspondence(s,k)
- dialog('letter',`<div class="airmail"></div><div class="stamp friend">${face(k===0?routeFor(s):3)}</div>${heading(age(s)+' 岁 · '+m.who,m.title)}
+ dialog('letter',`<div class="airmail"></div><div class="stamp friend">${face(k===0?routeFor(s):3)}</div>${heading(age(s)+' 岁 · '+m.who+'来信',m.title)}
  <p class="story">${typeof m.body==='string'?m.body:m.body(s)}</p>
  <div class="choices">${m.options.map(([label,bonus],j)=>btn('reply:'+j,'<span><b>'+label+'</b><small>'+bonus+'</small></span>'+icon('next'),'choice')).join('')}</div>`)
 }
@@ -290,9 +289,9 @@ function reply(j){
  move(s,79+j);sync();fx('stamp')
  lastHint=m.options[j][1]
  redraw(false)
- dialog('answer',`<div class="airmail"></div>${heading(age(s)+' 岁 · 回信',m.options[j][0])}
+ dialog('answer',`<div class="airmail"></div>${heading(age(s)+' 岁 · 我的回信',m.options[j][0])}
  <p class="story">${m.options[j][2]}</p><div class="note">${m.options[j][1]}</div>
- ${btn('close','继续生活','gold wide','sail')}`,hide)
+ ${btn('close','继续','gold wide','sail')}`,hide)
 }
 function conclude(){
  const e=ending(s)
@@ -319,21 +318,25 @@ function comparison(v){
    +v.goals.filter((g,i)=>g.id!==old.goals[i].id).length
    +v.replies.filter((r,i)=>r!==old.replies[i]).length
  return '<div class="entry compare"><b>'+ages[v.parent.k]+' 岁的岔路 · '+changed+' 次不同选择</b>'+
- '<small>那一次　'+finals[ending(old)][0]+' · '+score(old)+' 分　来信人 '+mailRoutes[routeFor(old)]+'</small>'+
- '<small>这一次　'+finals[ending(v)][0]+' · '+(diff>=0?'+':'')+diff+' 分　来信人 '+mailRoutes[routeFor(v)]+'</small></div>'
+ '<small>上次　'+finals[ending(old)][0]+' · '+score(old)+' 分 · '+mailRoutes[routeFor(old)]+'</small>'+
+ '<small>这次　'+finals[ending(v)][0]+' · '+(diff>=0?'+':'')+diff+' 分 · '+mailRoutes[routeFor(v)]+'</small></div>'
 }
 function readEnd(){
  const v=review.original
- const {end:e,fact}=recap(v)
+ const {end:e,memoryAge,fact}=recap(v)
  const f=finals[e]
  const stars=Array.from({length:5},(_,i)=>'<span class="'+(rating(v)>i?'earned':'')+'">'+icon('star')+'</span>').join('')
  const prompt=ticket?btn('submit',ticket.done?ticket.note:ticket.sending?'提交中…':'提交当日成绩','cream wide','trophy',ticket.done||ticket.sending):
-  v.daily&&v.seed===dateKey()&&storage.canRank()?'':v.daily?'<div class="foot">此局仅保留相册记录</div>':''
+  v.daily&&v.seed===dateKey()&&storage.canRank()?'':v.daily?'<div class="foot">已存入相册</div>':''
  const submit=v.daily?prompt+btn('ranks','今日排行榜','link wide','trophy'):''
  dialog('end',`<div class="chapter closing">${face(3)}<div>${heading('90 岁 · '+(v.daily?'每日同岛':'我的一生'),f[0])}<div class="stars">${stars}<b>${score(v)} 分</b></div></div></div>
- ${stats(v)}<p class="story">${fact}</p><p>${f[1]}${lastLetter(v)}</p>
+ ${stats(v)}<div class="ending">
+  <p><b>${memoryAge} 岁</b><span>${fact}</span></p>
+  <p><b>90 岁</b><span>${f[1]}</span></p>
+  <p><b>${icon('mail')}${mailRoutes[routeFor(v)]}</b><span>“${lastLetter(v)}”</span></p>
+ </div>
  <div class="note">心愿 ${v.earned.length}/4　·　组合 ${v.found.length}/16　·　结局 ${data.ends.length}/16</div>
- ${comparison(v)}${submit}${btn('inspect','回望这座岛','gold wide','time')}
+ ${comparison(v)}${submit}${btn('inspect','回看小岛','gold wide','time')}
  <div class="row">${btn('branch','如果当时…','link','branch')}${btn('home','回到首页','link','home')}</div>`,()=>seek(24))
 }
 function seek(n,slider=false){
@@ -351,9 +354,9 @@ function seek(n,slider=false){
 }
 function branches(){
  const v=review.original
- dialog('branch',heading('如果当时','你想从几岁重新选？')+
-  '<p>海风会把当年的牌再送来一次。这座岛会留在相册，新分支记作普通人生。</p><div class="choices">'+
-  ages.map((a,j)=>btn('fork:'+j,face(j)+'<span><b>'+a+' 岁 · '+chapters[j]+'</b><small>从「'+wishes[v.goals[j].id].name+'」前重新选择</small></span>'+icon('next'),'choice')).join('')+
+ dialog('branch',heading('如果当时','从几岁重新选？')+
+  '<p>牌序不变，原来的岛留在相册里。新的一局算普通人生。</p><div class="choices">'+
+  ages.map((a,j)=>btn('fork:'+j,face(j)+'<span><b>'+a+' 岁 · '+chapters[j]+'</b><small>当时的心愿 · '+wishes[v.goals[j].id].name+'</small></span>'+icon('next'),'choice')).join('')+
   '</div>',hide)
 }
 function fork(k){
@@ -361,7 +364,7 @@ function fork(k){
  const go=()=>{
   enter(branch(current,k));sync(true)
  }
- if(data.normal)confirmAction('替换进行中的人生？','当前普通人生还没有结局。改写将替换这局进度，相册和每日同岛不受影响。','从 '+ages[k]+' 岁开始',go,branches)
+ if(data.normal)confirmAction('替换当前进度？','普通人生将从这里重玩。相册和每日同岛不受影响。','从 '+ages[k]+' 岁开始',go,branches)
  else go()
 }
 function album(){
@@ -369,7 +372,7 @@ function album(){
   const v=loadRun(o),e=ending(v)
   return btn('life:'+i,face(3)+'<span><b>'+finals[e][0]+'</b><small>'+(o.daily?'每日同岛':v.parent?ages[v.parent.k]+' 岁分支':'普通人生')+' · '+score(v)+' 分 · '+v.found.length+' 种组合</small></span>'+icon('next'),'choice')
  }).join('')
- if(!list)list='<div class="empty">'+mem(11)+'<p>第一张照片还在路上。把 24 段经历拼完，就能在这里重访你的岛。</p></div>'
+ if(!list)list='<div class="empty">'+mem(11)+'<p>拼满一座岛，就能在这里回看。</p></div>'
  dialog('album',heading('收录最近 64 座小岛','人生相册')+'<div class="note">最高 '+data.best+' 分　·　结局 '+data.ends.length+'/16</div><div class="choices">'+list+'</div>',title)
  paper.scrollTop=menuScroll
 }
@@ -377,15 +380,15 @@ function guide(page=readPage,back=hide){
  guide.back=back;readPage=page
  let html=heading('岛屿手册','我的图鉴')+'<div class="tabs">'+['经历','组合','结局'].map((t,i)=>btn('tab:'+i,t,i===page?'on':'')).join('')+'</div>'
  if(page===0){
-  html+='<p>每张牌基础 +2，满足下面的条件再 +2。每相邻一张同色牌，额外 +1。</p>'
+  html+='<p>放牌 +2，符合牌面条件再 +2。每相邻一张同色牌 +1。</p>'
   html+=suits.map((k,i)=>`<div class="entry" ${suitStyle(i)}><b>${sym(i)} ${k.name}</b><small>${k.rule}</small>
    <div class="row">${cards.slice(i*4,i*4+4).map(c=>'<div>'+mem(c.id)+'<small>'+c.name+'</small></div>').join('')}</div></div>`).join('')
  }else if(page===1){
   const found=new Set([...data.combos,...s?.found||[]])
-  html+='<p>把两张搭档牌拼在一起，双方各 +2。每局首次发现一种组合，再赚 40 分。每个格子可以触发两种组合。</p><b>已发现　'+found.size+' / 16</b>'
+  html+='<p>搭档相邻各 +2，每局每种组合首次出现加 40 分。一张牌最多拼出两种组合。</p><b>已发现　'+found.size+' / 16</b>'
   html+=pairs.map(p=>`<div class="pairrow">${mem(p.a)}+${mem(p.b)}<span><b>${found.has(p.id)?p.name:'未发现'}</b><small>${cards[p.a].name} × ${cards[p.b].name}</small></span>${found.has(p.id)?icon('check'):icon('lock')}</div>`).join('')
  }else{
-  html+='<p>已收集 '+data.ends.length+' / 16。先判定组合与均衡，再看专精、单项领先，最后取最高两项。</p>'
+  html+='<p>已收集 '+data.ends.length+' / 16。先看心愿和组合，再看四项属性。</p>'
   html+=finals.map(([name,desc],i)=>{
    const have=data.ends.includes(i)
    return '<div class="entry"><b>'+(have?icon('check'):icon('lock'))+' '+(i+1)+'. '+(have?name:'未解锁')+'</b><small>'+endingHints[i]+'</small>'+(have?'<p>'+desc+'</p>':'')+'</div>'
@@ -395,13 +398,13 @@ function guide(page=readPage,back=hide){
 }
 function help(back){
  dialog('help',heading('岛屿手册','关于游戏')+
- '<p>18 岁，你带着一把老屋钥匙回到海岛。把每三年的选择拼成一块地，收发四封信，看看 90 岁会成为谁。没有淘汰，16 种结局都值得一试。</p>'+
+ '<p>'+premise+'18 岁回岛，90 岁看结局。相册里可以回到过去，换个选法。</p>'+
  '<div class="how">'+mem(0)+'<strong>+</strong>'+mem(4)+icon('next')+'<b>造船厂</b></div>'+
- '<h3>操作说明</h3><p>选心愿，再点一张经历牌，点亮格放下。也可以直接拖动。格上的数字是本次属性总收益，带星的是组合。只有共边才算相邻。</p>'+
- '<p>每张牌 +2，达成牌面条件再 +2。每个同色邻居 +1。搭档配对时两种属性各 +2，同一搭档同一步只算一次。每章能换两次手牌。</p>'+
- '<p>每章六步，来信奖励也计入心愿。第一张牌决定谁会写信给你。完成心愿会给后续章节加成。点建筑读故事，用圆箭头转岛，在年表看回信。结局后可以拖动时间轴，回去改写人生。</p>'+
- '<p>每点属性 10 分，每个心愿 100 分，每种组合 40 分。五星要 2940 分，分数不影响通关。</p>'+
- '<small>键盘　1–3 选牌 · 方向键选格 · 回车放下 · Q / E 转岛 · Esc 返回</small>'+
+ '<h3>操作说明</h3><p>选好心愿，点牌再点亮格，也能直接拖放。格上的数字是属性收益。金星表示能拼出新建筑。</p>'+
+ '<p><b>相邻</b>　只算共边。放牌 +2，符合牌面条件再 +2。每张同色邻牌 +1。搭档各 +2，同一组合每步只算一次。</p>'+
+ '<p><b>心愿</b>　每章 6 步，可换牌 2 次。首张牌决定谁来信，回信奖励也算进心愿。完成后从下一章起有加成。</p>'+
+ '<p><b>计分</b>　属性每点 10 分，心愿每个 100 分，组合每种 40 分。2940 分得五星。</p>'+
+ '<small>点建筑看故事，点年表查回信。<br>1–3 选牌 · 方向键选格 · 回车放牌 · Q / E 转岛 · Esc 返回</small>'+
  btn('close','知道了','gold wide'),back)
 }
 function timeline(){
@@ -410,25 +413,25 @@ function timeline(){
   const mail=j%6===2&&replyId!==undefined?'<div class="entry mailrow"><b>'+icon('mail')+' '+(21+3*j)+' 岁　'+m.options[replyId][0]+'</b><p>'+m.options[replyId][2]+'</p></div>':''
   return btn('history:'+t.pos,mem(t.card)+'<span><small>'+(18+3*j)+' 岁 · '+deltaText(t)+'</small><b>'+cards[t.card].name+(t.combos.length?' · '+t.combos.map(id=>pairs[id].name).join('、'):'')+'</b></span>'+icon('next'),'choice')+mail
  })
- dialog('timeline',heading(headline(),'岛上年表')+'<div class="choices">'+items.reverse().join('')+'</div><div class="note">18 岁那年，我用一把旧钥匙打开了海边小屋。</div>',hide)
+ dialog('timeline',heading(headline(),'岛上年表')+'<div class="choices">'+items.reverse().join('')+'</div><div class="note">18 岁 · 搬进海边小屋</div>',hide)
 }
 function historyTile(p,back=hide){
  const j=s.tiles.findIndex(t=>t.pos===p)
- if(j<0)return dialog('house',heading('一切从这里开始','海边的小屋')+'<p>推开旧窗，海风把桌上的地图吹到了脚边。地图很小，空白却很多。</p><div class="note">小屋能为生计牌提供一个邻居，不算作任何颜色。</div>'+btn('close','继续','gold wide'),back)
+ if(j<0)return dialog('house',heading('18 岁 · 回岛','海边小屋')+'<p>钥匙还在门垫底下。</p><div class="note">小屋算一块邻地，没有颜色。</div>'+btn('close','继续','gold wide'),back)
  const t=s.tiles[j],c=cards[t.card]
  dialog('memory',`<div class="chapter">${mem(c.id)}<div>${heading((18+3*j)+' 岁 · '+deltaText(t),c.name)}</div></div>
  <p class="story">${c[t.again?'again':'first']}</p>
  ${t.combos.map(i=>'<h3>'+pairs[i].name+'</h3><p>'+pairs[i].story+'</p>').join('')}
  <div class="note">${explain(t)}</div>
  <p>搭档　${partners[c.id].map(i=>cards[i].name).join('、')}</p>
- ${btn('close','合上这一页','gold wide')}`,back)
+ ${btn('close','合上','gold wide')}`,back)
 }
 function details(){
  dialog('progress',heading(headline(),'我的心愿')+
   '<div class="choices">'+s.goals.map((g,i)=>{
    const w=wishes[g.id]
-   return `<div class="entry"><b>${chapters[i]} · ${w.name}　${Math.min(w.need,progress(s,g))} / ${w.need}</b><small>${w.desc}</small>
-    <small>${i===3?'达成可获得 100 分':(g.done===undefined?'完成后，下一章起':s.earned.includes(g.id)?'已生效，':'未达成，错过加成 · ')+buffs[g.id]+' +1'}</small></div>`
+   return `<div class="entry"><b>${chapters[i]} · ${w.name}　${Math.min(w.need,progress(s,g))} / ${w.need}</b><small>${wishTarget(g.id)}</small>
+    <small>${i===3?'完成得 100 分':(g.done===undefined?'下章奖励 · ':s.earned.includes(g.id)?'已生效 · ':'未完成 · ')+buffs[g.id]+' +1'}</small></div>`
   }).join('')+'</div><div class="note">属性 '+s.stats.reduce((x,y)=>x+y,0)+' × 10　心愿 '+s.earned.length+' × 100<br>组合 '+s.found.length+' × 40　＝ '+score(s)+' 分</div>'+
   btn('close','继续','gold wide'),hide)
 }
@@ -483,7 +486,7 @@ function handle(a){
   case 'undo':if(canUndo()){
    s=loadRun({...imprint(s),log:s.log.slice(0,-1)});sync();chosen=focus=-1;lastHint='已退回上一步';redraw(false)
   }return
-  case 'reset':return confirmAction('重新开始这段人生？','这局的选择会被清除，已经完成的人生会保留在相册里。','重新开始',()=>freshLife(s.daily),menu)
+  case 'reset':return confirmAction('重新开始？','本局进度会清空，相册保留。','重新开始',()=>freshLife(s.daily),menu)
   case 'branch':return branches()
   case 'fork':return fork(n)
   case 'readEnd':return readEnd()
@@ -611,7 +614,7 @@ function startTour(){
  scene.viewing=true;scene.tour.start()
  game.classList.add('camera')
  look.hidden=false;look.className=''
- look.innerHTML=`<div id="phototitle"><b>${age(s)} 岁 · ${chapters[season(s)]}</b><span>滑动转动视角 · 双指缩放</span></div>
+ look.innerHTML=`<div id="phototitle"><b>${age(s)} 岁 · ${chapters[season(s)]}</b><span>拖动转向 · 双指缩放</span></div>
  <div id="lens">${round('zoomOut','minus','拉远')}${round('zoomIn','plus','拉近')}${btn('auto','暂停环绕','nav')}${btn('clear','隐藏界面','nav')}</div>
  ${round('exitTour','x','退出观景')}`
 }
