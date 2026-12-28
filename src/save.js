@@ -1,4 +1,4 @@
-import {age,loadRun,phase,score} from './life.js'
+import {age,dateKey,loadRun,phase,score} from './life.js'
 const key='save:island'
 const boardCode='daily_island'
 const app=()=>globalThis.GameSDK
@@ -30,41 +30,41 @@ const messages={
 }
 export function vault(status,notice){
  let sdk,readable=false,loaded=false,writer=false,dirty=null,timer,previous=0,off
- let text='读取存档中',offlineStore=null,owner
+ let text='读取存档中',offlineStore=null,owner,revoked=false
  const set=t=>{text=t;status(t)}
- const same=()=>sdk?.context.user?.id===owner
+ const same=()=>!revoked&&sdk?.context.user?.id===owner
  const profile=async()=>{
   if(OFFLINE){
    offlineStore=await import('./standalone.js')
-   const data=offlineStore.read()
-   const v=restore(data)
-   readable=true;set('本机存档')
-   return v
+   return restore(offlineStore.read())
   }
   sdk=await app().init()
+  if(revoked)throw Error('初始化超时')
   owner=sdk.context.user?.id
   off=sdk.on('context.update',()=>{
    if(!same()){
-    readable=false;dirty=null;set('身份已变更')
+    revoked=true;readable=false;dirty=null;set('身份已变更')
     notice('账号发生变化，已暂停同步。请重新打开游戏。')
    }
   })
-  if(!owner){set('访客 · 本局有效');return fresh()}
+  if(!owner)return fresh()
   const {value,source,version}=await sdk.storage.get({key,scope:'user'})
   if(!same()||source==='local'||(value===null&&version!==0))throw Error('读档状态未确认')
-  const v=restore(value)
-  readable=true
-  set('云存档已连接')
-  return v
+  return restore(value)
  }
  async function boot(){
   let timerId
   try{
    const data=await Promise.race([profile(),new Promise((_,reject)=>{timerId=setTimeout(()=>reject(Error('timeout')),7500)})])
+   // Only the winning read can activate persistence or change the session label.
+   if(!same())throw Error('身份已变更')
    loaded=true
+   readable=OFFLINE||!!owner
+   set(OFFLINE?'本机存档':owner?'云存档已连接':'访客 · 本局有效')
    return data
   }catch(e){
-   readable=false;set((messages[code(e)]||'未读取存档')+' · 本局有效')
+   revoked=true;readable=false;off?.();off=null
+   set((messages[code(e)]||'未读取存档')+' · 本局有效')
    return fresh()
   }finally{clearTimeout(timerId)}
  }
@@ -128,15 +128,17 @@ export function vault(status,notice){
  }
  function result(s){
   const bytes=crypto.getRandomValues(new Uint32Array(3))
-  return {id:'island_'+Array.from(bytes,n=>n.toString(36)).join('_'),payload:{type:'numeric',value:score(s)},attempts:0,until:Date.now()+180000,done:false,wait:0}
+  return {id:'island_'+Array.from(bytes,n=>n.toString(36)).join('_'),day:s.seed,payload:{type:'numeric',value:score(s)},attempts:0,until:Date.now()+180000,done:false,sending:false,wait:0}
  }
  async function submit(ticket){
   if(!canRank())return '请在神游中登录后提交'
   if(ticket.done)return ticket.note
-  if(ticket.wait>Date.now())return '请稍等再试'
+  if(ticket.sending)return '提交中…'
   const finish=note=>{ticket.done=true;ticket.note=note;return note}
+  if(ticket.day!==dateKey())return finish('已跨日，本局只保留相册记录')
+  if(ticket.wait>Date.now())return '请稍等再试'
   if(Date.now()>ticket.until||ticket.attempts>=3)return finish('本局已过提交时限')
-  ticket.attempts++
+  ticket.attempts++;ticket.sending=true
   try{
    const res=await sdk.leaderboard.submit({boardCode,submissionId:ticket.id,payload:ticket.payload})
    if(!same())return finish('账号已切换')
@@ -150,6 +152,8 @@ export function vault(status,notice){
     return messages[c]+'，稍后可重试'
    }
    return finish('本次未确认提交，可查看榜单或再玩一局')
+  }finally{
+   ticket.sending=false
   }
  }
  return {boot,save,flush,canRank,ranking,submit,result,get status(){return text},close(){off?.()}}

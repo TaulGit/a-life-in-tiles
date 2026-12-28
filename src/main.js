@@ -9,7 +9,9 @@ const game=$('game'),plots=$('plots'),veil=$('veil'),paper=$('paper')
 let data,scene,s,chosen=-1,focus=-1,review=null,states=[],closeAction=null,modal='',ticket=null,locked=false
 let area,frame=0,prev=0,watch=0,drag=null,menuScroll=0,readPage=0,lastHint='',displayed=false
 let playClock=0
-const storage=vault(t=>{if($('saved'))$('saved').textContent=t},pop)
+const storage=vault(t=>{
+ for(const el of [$('saved'),$('menuSave')])if(el)el.textContent=t
+},pop)
 const turnAgo=()=>s.tiles.length%6===0?6:s.tiles.length%6
 const slot=()=>s.daily?'daily':'normal'
 const shown=()=>!game.hidden
@@ -64,7 +66,7 @@ function intro(daily){
  if(existing&&(!daily||existing.seed===dateKey()))return enter(loadRun(existing))
  if(!daily)return freshLife(false)
  dialog('daily',heading('全岛同题 · 每天换新','每日同岛')+
-  '<p>今天每个人会拿到相同的牌序和心愿候选。用不同的拼法，让这座小岛攒下更多回忆。</p><div class="note">每点属性 10 分 · 每个心愿 100 分<br>每种新组合 40 分 · 只记当日最高</div>'+
+  '<p>今天每个人都会拿到相同的牌序。心愿会随你的选择改变，试试哪种拼法能攒下更多回忆。</p><div class="note">每点属性 10 分 · 每个心愿 100 分<br>每种新组合 40 分 · 只记当日最高</div>'+
   btn('goDaily','挑战今天的岛','gold wide','calendar')+
   btn('ranks','今日排行榜','link wide','trophy'),title)
 }
@@ -325,7 +327,7 @@ function readEnd(){
  const {end:e,fact}=recap(v)
  const f=finals[e]
  const stars=Array.from({length:5},(_,i)=>'<span class="'+(rating(v)>i?'earned':'')+'">'+icon('star')+'</span>').join('')
- const prompt=ticket?btn('submit',ticket.done?ticket.note:'提交当日成绩','cream wide','trophy',ticket.done):
+ const prompt=ticket?btn('submit',ticket.done?ticket.note:ticket.sending?'提交中…':'提交当日成绩','cream wide','trophy',ticket.done||ticket.sending):
   v.daily&&v.seed===dateKey()&&storage.canRank()?'':v.daily?'<div class="foot">此局仅保留相册记录</div>':''
  const submit=v.daily?prompt+btn('ranks','今日排行榜','link wide','trophy'):''
  dialog('end',`<div class="chapter closing">${face(3)}<div>${heading('90 岁 · '+(v.daily?'每日同岛':'我的一生'),f[0])}<div class="stars">${stars}<b>${score(v)} 分</b></div></div></div>
@@ -432,7 +434,7 @@ function details(){
 }
 function menu(){
  const opt=review?'':btn('reset','重新开始','link','retry')
- dialog('menu',heading(headline(),age(s)+' 岁的岛')+'<div class="foot" id="saved">'+storage.status+'</div>'+
+ dialog('menu',heading(headline(),age(s)+' 岁的岛')+'<div class="foot" id="menuSave">'+storage.status+'</div>'+
  btn('close','继续','gold wide','sail')+btn('sound',data.sound?'关闭声音':'打开声音','cream wide',data.sound?'music':'mute')+btn('help','关于游戏和操作','cream wide','help')+
  (s.daily?btn('ranks','今日排行榜','cream wide','trophy'):'')+btn('home',restartLabel(),'cream wide','home')+opt,hide)
 }

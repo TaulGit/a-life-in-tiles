@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vault,fresh} from '../src/save.js'
+import {dateKey} from '../src/life.js'
 import {play} from '../tools/pilot.mjs'
 globalThis.OFFLINE=false
 const error=code=>Object.assign(Error(code),{code})
@@ -22,6 +23,21 @@ test('No blind writes on failed read, pending mirror, unknown save version or mi
   v.save(profile,null,true);await v.flush()
   assert.equal(writes.length,0)
  }
+})
+test('A cloud response after the deadline cannot relabel or overwrite a temporary session',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ const read=Promise.withResolvers()
+ const {v,writes}=fixture(()=>read.promise)
+ const pending=v.boot()
+ await Promise.resolve()
+ t.mock.timers.tick(7501)
+ const tmp=await pending
+ assert.match(v.status,/本局有效/)
+ read.resolve({source:'cloud',value:{...fresh(),best:900},version:1})
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.match(v.status,/本局有效/)
+ v.save(tmp,null,true);await v.flush()
+ assert.equal(writes.length,0)
 })
 test('Coalesced cloud writes stay in user scope; identity switch cancels pending data',async()=>{
  const {v,writes,sdk,events}=fixture()
@@ -47,7 +63,7 @@ test('A pending save is not confirmed. Rate limiting does not loop or erase play
 })
 test('User-triggered retry preserves one id; max NO_CHANGE and delayed projection never resubmit',async()=>{
  const {v,submit}=fixture();await v.boot()
- const t=v.result(play(2))
+ const t=v.result(play(dateKey()))
  assert.match(await v.submit(t),/重试/);t.wait=0
  assert.match(await v.submit(t),/保留/);await v.submit(t)
  assert.equal(submit.length,2);assert.deepEqual(submit[0],submit[1])
@@ -60,8 +76,23 @@ test('Expired and unknown submissions stop, pending materialization is read-only
   const {v,sdk}=fixture();await v.boot()
   let n=0
   sdk.leaderboard.submit=async()=>{n++;throw error(c)}
-  const t=v.result(play(4))
+  const t=v.result(play(dateKey()))
   await v.submit(t);await v.submit(t);assert.equal(n,1)
   assert.ok(t.done)
  }
+})
+test('Reopening the result while a score is pending or after midnight never sends a second request',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-28T15:59:59Z')})
+ const {v,sdk}=fixture();await v.boot()
+ const first=v.result(play(dateKey())),late=v.result(play(dateKey()))
+ const ack=Promise.withResolvers()
+ let calls=0
+ sdk.leaderboard.submit=()=>{calls++;return ack.promise}
+ const one=v.submit(first),two=v.submit(first)
+ assert.equal(calls,1)
+ ack.resolve({targets:[{effect:'NO_CHANGE'}]})
+ await Promise.all([one,two])
+ t.mock.timers.tick(1200)
+ assert.match(await v.submit(late),/已跨日/)
+ assert.equal(calls,1)
 })
