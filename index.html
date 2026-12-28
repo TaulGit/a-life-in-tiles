@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#269dc1">
+<title>把一生拼成岛</title>
+<link rel="stylesheet" href="./dist/style.css">
+<script defer src="https://sy.163.com/api/developer/game-sdk/v2/sdk.iife.js"></script>
+<script defer src="./dist/app.js"></script>
+</head>
+<body>
+<canvas id="world" aria-label="海岛"></canvas>
+<div id="ambient"></div>
+<main id="game" hidden>
+ <div id="area"></div><div id="plots"></div>
+ <header id="hud"></header>
+ <div id="wishbar"></div><div id="dock"></div>
+ <div id="tray"></div><div id="look" hidden></div>
+ <div id="fly"></div>
+</main>
+<section id="title">
+ <div class="painting"></div><div class="gleam"></div>
+ <div id="title-tools"></div>
+ <div id="launch"><button class="gold large" disabled>正在打开相册…</button></div>
+</section>
+<aside id="veil" hidden><section id="paper" role="dialog" aria-modal="true" aria-label="详情" tabindex="-1"></section></aside>
+<div id="toast" role="status"></div>
+</body>
+</html>

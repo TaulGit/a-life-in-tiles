@@ -1,0 +1,8 @@
+{
+ "boardKind":"PLAYER_VALUE",
+ "reducer":"MAX",
+ "rankDirection":"DESC",
+ "selectedViewCodes":["daily"],
+ "inputBounds":{"min":0,"max":99999},
+ "entryBounds":{"min":0,"max":99999}
+}

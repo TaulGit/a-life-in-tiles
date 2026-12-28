@@ -1,0 +1,29 @@
+{
+  "name": "a-life-in-tiles",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs && star-letter dev --open",
+    "test": "node --test tests/*.test.js",
+    "smoke": "node tools/smoke.mjs",
+    "balance": "node tools/balance.mjs",
+    "art": "node tools/art.mjs",
+    "capture": "node tools/capture.mjs",
+    "promo": "node tools/promo.mjs",
+    "promo:portrait": "node tools/capture.mjs --portrait && node tools/promo.mjs --portrait",
+    "media:check": "node tools/release.mjs check",
+    "media:upload": "node tools/release.mjs upload",
+    "verify": "node tools/release.mjs verify"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@ffmpeg-installer/ffmpeg": "1.1.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "sharp": "0.35.6"
+  }
+}

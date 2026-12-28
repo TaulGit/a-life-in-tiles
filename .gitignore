@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+.work/
+.sound/
+.env*
+*.log
+.star-letter/
+*.tmp
+.DS_Store
+Thumbs.db
+star-letter.local.*

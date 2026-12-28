@@ -1,0 +1,76 @@
+{
+  "gameId": 1021868,
+  "title": "把一生拼成岛",
+  "tags": [
+    "人生模拟",
+    "多结局",
+    "拼图",
+    "建造",
+    "治愈"
+  ],
+  "gameCategory": [
+    10003,
+    10005
+  ],
+  "activityIds": [
+    1009211
+  ],
+  "summary": "18 岁住进海边小屋。每三年选一件想做的事，拼到岛上。到 90 岁，看看你活成了谁。",
+  "description": "关于游戏\n18 岁，你回到海边的小屋。学木工，学航海，挨着放就能开一家造船厂。每一次选择都让岛上多一块陆地。把 24 段经历拼成一座能转动的小岛，与阿潮、纪夏或小满通信，发现 16 种组合和 16 种人生结局。\n\n90 岁时翻看相册，回到曾经的岔路，从同一手牌走出另一种人生。每日同岛让所有人用相同的牌序挑战今天的最高分。",
+  "controls": "操作说明\n点「开始人生」，选一个心愿。点一张经历牌，再点与陆地共边的亮格，也能把牌直接拖上岛。数字表示本步属性总收益。相同颜色相邻有加成，特定搭档会变出新建筑。每六步可换两次手牌。\n\n点建筑查看往事，用圆箭头转岛。点「观景」可拖动镜头，双指或滚轮缩放，隐藏界面后轻点恢复。每章中途回一封信，六步后结算心愿。拼满 24 格就能读到结局，在相册里拖动年龄轴回望或改写人生。每日同岛可自选提交本局成绩。电脑可用数字键 1 至 3 选牌，方向键选格，回车落子，Q / E 转岛。",
+  "cover": "./media/cover.jpg",
+  "entryIcon": "./media/icon.png",
+  "gameFile": "./dist",
+  "gameType": 0,
+  "priceType": 1,
+  "visibility": 1,
+  "screen": 2,
+  "capabilityDeclaration": {
+    "schemaVersion": 1,
+    "capabilities": {
+      "storage": {
+        "enabled": true
+      },
+      "leaderboard": {
+        "enabled": true,
+        "boards": [
+          "daily_island"
+        ]
+      }
+    }
+  },
+  "promoMedia": [
+    {
+      "type": "video",
+      "url": "https://gz-vchar-pub.nosdn.127.net/677a2d76636861722d707562-b734/e4/1798462906871-txijtqzkmy1slhf6/trailer.mp4"
+    },
+    {
+      "type": "image",
+      "url": "https://gz-vchar-pub.nosdn.127.net/677a2d76636861722d707562-b734/e4/1798462915873-8ulcduknfvd9otxu/01.jpg"
+    },
+    {
+      "type": "image",
+      "url": "https://gz-vchar-pub.nosdn.127.net/677a2d76636861722d707562-b734/e4/1798462916787-ll2g6tncogcobpdm/02.jpg"
+    },
+    {
+      "type": "image",
+      "url": "https://gz-vchar-pub.nosdn.127.net/677a2d76636861722d707562-b734/e4/1798462917639-qsx0z0nup8ojmkb1/03.jpg"
+    },
+    {
+      "type": "image",
+      "url": "https://gz-vchar-pub.nosdn.127.net/677a2d76636861722d707562-b734/e4/1798462919392-u4w69scfry3wdkih/04.jpg"
+    },
+    {
+      "type": "image",
+      "url": "https://gz-vchar-pub.nosdn.127.net/677a2d76636861722d707562-b734/e4/1798462920600-lgnopg2afzd40enp/05.jpg"
+    },
+    {
+      "type": "image",
+      "url": "https://gz-vchar-pub.nosdn.127.net/677a2d76636861722d707562-b734/e4/1798462921651-feijmyn0n1kiujxh/06.jpg"
+    },
+    {
+      "type": "image",
+      "url": "https://gz-vchar-pub.nosdn.127.net/677a2d76636861722d707562-b734/e4/1798462922595-azidpbjdqj7p0fsd/07.jpg"
+    }
+  ]
+}
